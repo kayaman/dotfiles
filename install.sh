@@ -746,25 +746,25 @@ install_alacritty() {
       sudo zypper install -y --no-recommends \
         cmake pkg-config freetype2-devel fontconfig-devel \
         libxcb-devel libxkbcommon-devel wayland-devel python3 || {
-        err "Could not install alacritty build dependencies"
-        return 1
-      }
+          err "Could not install alacritty build dependencies"
+          return 1
+        }
       ;;
     ubuntu | raspberry)
       sudo apt-get install -y \
         cmake pkg-config libfreetype6-dev libfontconfig1-dev \
         libxcb-xfixes0-dev libxkbcommon-dev libwayland-dev python3 || {
-        err "Could not install alacritty build dependencies"
-        return 1
-      }
+          err "Could not install alacritty build dependencies"
+          return 1
+        }
       ;;
     fedora)
       sudo dnf install -y \
         cmake pkg-config freetype-devel fontconfig-devel \
         libxcb-devel libxkbcommon-devel wayland-devel python3 || {
-        err "Could not install alacritty build dependencies"
-        return 1
-      }
+          err "Could not install alacritty build dependencies"
+          return 1
+        }
       ;;
   esac
 

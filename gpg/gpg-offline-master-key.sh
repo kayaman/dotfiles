@@ -205,7 +205,7 @@ info "Fingerprint: ${FINGERPRINT}"
 # Check if master key is already offline
 SEC_LINE=$($GPG --list-secret-keys --with-colons "$FINGERPRINT" 2> /dev/null \
   | grep '^sec:' | head -1)
-if echo "$SEC_LINE" | grep -q ':#:'; then
+if [[ "$SEC_LINE" == *':#:'* ]]; then
   fatal "Master key is already absent (offline). Nothing to do."
 fi
 
@@ -487,12 +487,12 @@ echo
 SEC_CHECK=$($GPG --list-secret-keys --with-colons "$FINGERPRINT" 2> /dev/null \
   | grep '^sec:' | head -1)
 
-if echo "$SEC_CHECK" | grep -q ':#:'; then
+if [[ "$SEC_CHECK" == *':#:'* ]]; then
   success "Master key is now OFFLINE (sec# — stub only)."
 else
   # Some GPG versions show it differently — check the human-readable output
   HUMAN_CHECK=$($GPG --list-secret-keys "$FINGERPRINT" 2> /dev/null | head -5)
-  if echo "$HUMAN_CHECK" | grep -q 'sec#'; then
+  if [[ "$HUMAN_CHECK" == *'sec#'* ]]; then
     success "Master key is now OFFLINE (sec# — stub only)."
   else
     warn "Could not confirm master key removal. Check manually:"

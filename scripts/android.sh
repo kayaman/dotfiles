@@ -18,9 +18,9 @@ android_present() {
     "ndk/$ANDROID_NDK/ndk-build" "cmake/$ANDROID_CMAKE/bin/cmake"; do
     [[ -x "$ANDROID_HOME/$artifact" ]] || return 1
   done
-  [[ -x "$ANDROID_STUDIO_HOME/bin/studio.sh" && -x "$ANDROID_STUDIO_HOME/jbr/bin/java" &&
-    -f "$ANDROID_HOME/platforms/android-$ANDROID_API/android.jar" &&
-    -f "$ANDROID_HOME/system-images/android-$ANDROID_API/google_apis/x86_64/package.xml" ]]
+  [[ -x "$ANDROID_STUDIO_HOME/bin/studio.sh" && -x "$ANDROID_STUDIO_HOME/jbr/bin/java"
+    && -f "$ANDROID_HOME/platforms/android-$ANDROID_API/android.jar"
+    && -f "$ANDROID_HOME/system-images/android-$ANDROID_API/google_apis/x86_64/package.xml" ]]
 }
 
 install_android() (

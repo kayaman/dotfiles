@@ -606,7 +606,7 @@ git config gpg.program "$GPG"
 
 if git commit --allow-empty -m "test signed commit" -q 2> /dev/null; then
   VERIFY_OUTPUT=$(git log --show-signature -1 2>&1)
-  if echo "$VERIFY_OUTPUT" | grep -qi "good signature"; then
+  if grep -qi "good signature" <<< "$VERIFY_OUTPUT"; then
     success "Signed commit verified successfully!"
   else
     success "Signed commit created (signature verification may need trust)."

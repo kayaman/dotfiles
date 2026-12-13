@@ -264,7 +264,7 @@ echo
 info "Testing SSH connection to GitHub..."
 SSH_OUTPUT=$(ssh -T git@github.com -o StrictHostKeyChecking=accept-new -o ConnectTimeout=10 2>&1 || true)
 
-if echo "$SSH_OUTPUT" | grep -qi "successfully authenticated"; then
+if grep -qi "successfully authenticated" <<< "$SSH_OUTPUT"; then
   success "SSH authentication to GitHub works!"
 else
   warn "SSH test output: ${SSH_OUTPUT}"

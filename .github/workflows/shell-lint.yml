@@ -55,6 +55,8 @@ jobs:
           for s in tests/*.sh; do bash -n "$s"; done
       - name: installer component tests
         run: bash tests/installer-components.test.sh
+      - name: Claude sync credential guard test
+        run: bash tests/claude-sync.test.sh
       - name: validate keyd config with upstream keyd
         run: |
           version=$(sed -n 's/^KEYD_VERSION="\([^"]*\)"/\1/p' install.sh)

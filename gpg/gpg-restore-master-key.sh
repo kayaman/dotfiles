@@ -102,7 +102,7 @@ echo
 SEC_CHECK=$($GPG --list-secret-keys --with-colons "$FINGERPRINT" 2> /dev/null \
   | grep '^sec:' | head -1)
 
-if echo "$SEC_CHECK" | grep -q ':#:'; then
+if [[ "$SEC_CHECK" == *':#:'* ]]; then
   warn "Master key still shows as absent. The import may not have worked."
   warn "Check manually: ${GPG} --list-secret-keys ${FINGERPRINT}"
 else

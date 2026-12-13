@@ -85,8 +85,8 @@ except Exception:
 fi
 
 if [[ "$NON_INTERACTIVE" == 1 ]]; then
-  if [[ -z "$toml_name" || -z "$toml_email" ||
-    "$toml_name" == "Your Name" || "$toml_email" == "you@example.com" ]]; then
+  if [[ -z "$toml_name" || -z "$toml_email"
+    || "$toml_name" == "Your Name" || "$toml_email" == "you@example.com" ]]; then
     warn "dotfiles.toml has no usable [git] identity — skipping"
     info "Fill in [git] name/email and re-run, or run this script interactively."
     exit 0

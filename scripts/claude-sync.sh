@@ -47,9 +47,12 @@ EOF
 
 # Abort if a credentials file ever slipped into a synced location.
 assert_no_secrets() {
-  local root="$1"
-  if find "$root" -name '*.credentials*' -o -name '.credentials.json' \
-    | grep -q .; then
+  local root="$1" match
+  match="$(find "$root" \( -name '*.credentials*' -o -name '.credentials.json' \) -print -quit)" || {
+    err "Could not check for credential files under $root"
+    exit 1
+  }
+  if [[ -n "$match" ]]; then
     err "Refusing to proceed: credential file found under $root"
     exit 1
   fi
