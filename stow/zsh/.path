@@ -9,6 +9,7 @@ _add_to_path() {
 _add_to_path "$HOME/.local/bin"
 _add_to_path "$HOME/.cargo/bin"
 _add_to_path "$HOME/.bun/bin"
+_add_to_path "$HOME/.opencode/bin"
 
 # Android SDK and Studio's bundled JDK (preserve an explicit Java selection).
 if [[ -d "${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}" ]]; then

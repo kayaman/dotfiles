@@ -12,8 +12,8 @@
 #    --uninstall      remove all stow symlinks and print (not execute) the
 #                     package-manager commands to undo each install step
 #    --help           list all components and their default state
-#  Claude (CLI + config), Codex CLI, and Copilot CLI are opt-in; everything
-#  else installs by default.
+#  Claude, Codex, Copilot, OpenCode, and keyd are opt-in; everything else
+#  installs by default.
 # =============================================================================
 
 set -euo pipefail
@@ -49,6 +49,10 @@ TERRAFORM_VERSION="v1.16.1"
 NVM_VERSION="v0.40.7"
 # renovate: datasource=github-releases depName=ryanoasis/nerd-fonts
 NERDFONT_VERSION="v3.5.1"
+# renovate: datasource=github-releases depName=mvdan/sh
+SHFMT_VERSION="v3.15.0"
+# renovate: datasource=github-releases depName=rvaiya/keyd
+KEYD_VERSION="v2.6.0"
 # Cursor AppImage release series from https://cursor.com/download
 CURSOR_VERSION="3.20"
 
@@ -64,7 +68,8 @@ section() { echo -e "\n${BOLD}${CYAN}━━━  $*  ━━━${NC}"; }
 # here, then guard its install block with `want <name>`.
 declare -A COMPONENT_DEFAULT=(
   [omz]=on [nvm]=on [uv]=on [rust]=on [sops]=on [zed]=on
-  [claude]=off [codex]=off [copilot]=off [lefthook]=on [gh]=on [terraform]=on ["aws-cli"]=on
+  [claude]=off [codex]=off [copilot]=off [opencode]=off [keyd]=off
+  [lefthook]=on [gh]=on [terraform]=on ["aws-cli"]=on
   [cursor]=on [vscode]=on [podman]=on [alacritty]=on [ghostty]=on [chrome]=on [cedilla]=on [shell]=on
   [android]=on [fonts]=on ["git-config"]=on ["dot-filter"]=on
 )
@@ -89,6 +94,8 @@ component_present() {
     claude) command -v claude &> /dev/null || [[ -x "$HOME/.local/bin/claude" ]] ;;
     codex) command -v codex &> /dev/null ;;
     copilot) command -v copilot &> /dev/null ;;
+    opencode) command -v opencode &> /dev/null || [[ -x "$HOME/.opencode/bin/opencode" ]] ;;
+    keyd) keyd_present ;;
     lefthook) command -v lefthook &> /dev/null || [[ -x "$HOME/.local/bin/lefthook" ]] ;;
     gh) command -v gh &> /dev/null ;;
     terraform) command -v terraform &> /dev/null ;;
@@ -113,7 +120,7 @@ component_present() {
 component_supported() {
   case "$1" in
     android | zed | chrome) [[ "$ARCH" == "amd64" ]] ;;
-    cursor | aws-cli) [[ "$ARCH" == "amd64" || "$ARCH" == "arm64" ]] ;;
+    cursor | aws-cli | opencode) [[ "$ARCH" == "amd64" || "$ARCH" == "arm64" ]] ;;
     vscode) [[ "$ARCH" != "armhf" ]] ;;
     cedilla) [[ "$DISTRO" == "opensuse" || "$DISTRO" == "fedora" ]] ;;
     *) return 0 ;;
@@ -327,11 +334,13 @@ install_system_packages() {
     fedora)
       local pkgs=(
         git curl wget unzip tar make gcc gcc-c++ gawk jq findutils
-        fzf bat eza fd-find ripgrep git-delta htop tmux tree stow shfmt ShellCheck
+        fzf bat eza fd-find ripgrep git-delta htop tmux tree stow ShellCheck
         python3 python3-pip pipx nodejs npm zsh xclip
       )
       want podman && pkgs+=(podman buildah distrobox podman-compose podman-docker)
       sudo dnf install -y --setopt=install_weak_deps=False "${pkgs[@]}"
+      # Fedora 45 dropped the shfmt package; use the upstream release binary.
+      install_shfmt_binary
       ;;
   esac
   ok "System packages installed"
@@ -403,6 +412,16 @@ install_rust() {
 
 }
 
+install_shfmt_binary() {
+  command -v shfmt &> /dev/null && return 0
+  local shfmt_url="https://github.com/mvdan/sh/releases/download/${SHFMT_VERSION}/shfmt_${SHFMT_VERSION}_linux_${ARCH/armhf/arm}"
+  if sudo curl -fLo /usr/local/bin/shfmt "$shfmt_url" && sudo chmod +x /usr/local/bin/shfmt; then
+    ok "shfmt installed"
+  else
+    warn "could not install shfmt from $shfmt_url"
+  fi
+}
+
 install_sops() {
   if ! command -v sops &> /dev/null; then
     local sops_url="https://github.com/getsops/sops/releases/download/${SOPS_VERSION}/sops-${SOPS_VERSION}.linux.${ARCH}"
@@ -461,6 +480,17 @@ install_copilot() {
     ok "copilot cli already installed"
   fi
 
+}
+
+# Use the official installer without letting it edit stowed shell configs.
+install_opencode() {
+  if component_present opencode; then
+    ok "opencode already installed"
+  else
+    curl -fsSL https://opencode.ai/v2/install | bash -s -- --no-modify-path || return 1
+    component_present opencode || return 1
+    ok "opencode installed"
+  fi
 }
 
 # lefthook — pre-commit runner; not in distro repos
@@ -669,6 +699,7 @@ install_dev_tools() {
   run_component claude install_claude
   run_component codex install_codex
   run_component copilot install_copilot
+  run_component opencode install_opencode
   run_component lefthook install_lefthook
   run_component gh install_gh
   run_component terraform install_terraform
@@ -1220,6 +1251,7 @@ uninstall_dotfiles() {
   echo "  rm -rf ~/.local/share/android-studio  # Android Studio + bundled JDK"
   echo "  rm -f ~/.local/bin/android-studio ~/.local/share/applications/android-studio.desktop"
   echo "  # Remove your Android SDK separately if no projects need it (default: ~/Android/Sdk)."
+  echo "  # keyd remains enabled if installed; to stop it: sudo systemctl disable --now keyd"
   echo ""
   ok "Uninstall complete."
 }
@@ -1237,7 +1269,7 @@ main() {
   # /usr/local/bin; a fresh machine's (or sudo secure_path's) PATH may not
   # include them yet, so later probes in this same run — and re-run
   # idempotency checks — would miss them without this.
-  export PATH="$HOME/.local/bin:$HOME/.cargo/bin:/usr/local/bin:$PATH"
+  export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$HOME/.opencode/bin:/usr/local/bin:$PATH"
 
   if [[ "$UNINSTALL" == "1" ]]; then
     uninstall_dotfiles
@@ -1273,6 +1305,7 @@ main() {
   setup_git_signingkey
   run_component dot-filter setup_secret_filter
   run_component cedilla fix_cedilla
+  run_component keyd install_keyd
   run_component shell set_default_shell
 
   echo ""
@@ -1293,5 +1326,9 @@ main() {
 
 # shellcheck source=scripts/android.sh
 source "$DOTFILES/scripts/android.sh"
+# shellcheck source=scripts/keyd.sh
+source "$DOTFILES/scripts/keyd.sh"
 
-main "$@"
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  main "$@"
+fi

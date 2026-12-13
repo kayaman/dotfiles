@@ -52,6 +52,15 @@ jobs:
           bash -n install.sh
           bash -n bootstrap.sh
           for s in scripts/*.sh; do bash -n "$s"; done
+          for s in tests/*.sh; do bash -n "$s"; done
+      - name: installer component tests
+        run: bash tests/installer-components.test.sh
+      - name: validate keyd config with upstream keyd
+        run: |
+          version=$(sed -n 's/^KEYD_VERSION="\([^"]*\)"/\1/p' install.sh)
+          git clone --quiet --depth=1 --branch "$version" https://github.com/rvaiya/keyd.git "$RUNNER_TEMP/keyd"
+          make -s -C "$RUNNER_TEMP/keyd"
+          "$RUNNER_TEMP/keyd/bin/keyd" check stow/keyd/.config/keyd/default.conf
       - name: zsh syntax check
         run: |
           sudo apt-get update -qq && sudo apt-get install -y zsh
@@ -81,8 +90,8 @@ jobs:
       - name: install minimal deps
         run: ${{ matrix.bootstrap }}
       - uses: actions/checkout@v7
-      - name: install.sh --dry-run (all components incl. --with claude)
-        run: bash install.sh --dry-run --with claude
+      - name: install.sh --dry-run (including opt-in components)
+        run: bash install.sh --dry-run --with claude,codex,copilot,opencode,keyd
       - name: install.sh --uninstall --dry-run
         run: bash install.sh --uninstall --dry-run
       - name: rejects unknown component

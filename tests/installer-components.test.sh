@@ -1,0 +1,109 @@
+#!/usr/bin/env bash
+# Hermetic tests: no downloads, sudo, systemd, or system configuration changes.
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+export HOME="$tmp/home" PATH="/usr/bin:/bin"
+mkdir -p "$HOME"
+
+# shellcheck source=install.sh
+source "$ROOT/install.sh"
+
+fail() {
+  echo "FAIL: $*" >&2
+  exit 1
+}
+ARCH=amd64
+DISTRO=ubuntu
+parse_args
+want opencode && fail "OpenCode should be opt-in"
+want keyd && fail "keyd should be opt-in"
+parse_args --with opencode,keyd
+want opencode || fail "--with opencode did not enable it"
+want keyd || fail "--with keyd did not enable it"
+ARCH=armhf
+component_supported opencode && fail "OpenCode should not claim ARM32 support"
+ARCH=arm64
+component_supported opencode || fail "OpenCode should support ARM64"
+ARCH=amd64
+
+# Mock the official installer and verify it is not allowed to edit shell files.
+curl() {
+  cat << 'EOF'
+[[ "$*" == "--no-modify-path" ]] || exit 1
+mkdir -p "$HOME/.opencode/bin"
+printf '#!/bin/sh\n' > "$HOME/.opencode/bin/opencode"
+chmod +x "$HOME/.opencode/bin/opencode"
+EOF
+}
+component_present opencode && fail "OpenCode should initially be absent"
+install_opencode
+component_present opencode || fail "OpenCode binary was not found"
+curl() { fail "OpenCode was downloaded on a second install"; }
+install_opencode
+rm "$HOME/.opencode/bin/opencode"
+curl() { return 1; }
+if install_opencode; then fail "OpenCode download failure was ignored"; fi
+
+DOTFILES="$tmp/repo"
+KEYD_CONFIG_DIR="$tmp/etc/keyd"
+mkdir -p "$DOTFILES/stow/keyd/.config/keyd" "$KEYD_CONFIG_DIR"
+source_config="$DOTFILES/stow/keyd/.config/keyd/default.conf"
+cp "$ROOT/stow/keyd/.config/keyd/default.conf" "$source_config"
+sudo() { "$@"; }
+keyd_systemd_available() { return 0; }
+keyd() {
+  printf 'keyd %s\n' "$*" >> "$tmp/calls"
+  if [[ "$1" == check && $# -gt 1 ]] && grep -q INVALID "$2"; then return 1; fi
+  return 0
+}
+systemctl() {
+  printf 'systemctl %s\n' "$*" >> "$tmp/calls"
+  case "$1" in
+    daemon-reload) return 0 ;;
+    enable) touch "$tmp/enabled" "$tmp/active" ;;
+    is-enabled) [[ -e "$tmp/enabled" ]] ;;
+    is-active) [[ -e "$tmp/active" ]] ;;
+    *) return 1 ;;
+  esac
+}
+
+# A pre-existing, different system config must not be overwritten.
+printf 'local configuration\n' > "$KEYD_CONFIG_DIR/default.conf"
+if install_keyd; then fail "keyd accepted a conflicting config"; fi
+grep -qx 'local configuration' "$KEYD_CONFIG_DIR/default.conf" || fail "local config changed"
+[[ ! -e "$tmp/calls" ]] || fail "service touched despite a conflicting config"
+rm "$KEYD_CONFIG_DIR/default.conf"
+
+install_keyd
+keyd_present || fail "keyd not reported as present after install"
+cmp -s "$source_config" "$KEYD_CONFIG_DIR/default.conf" || fail "config not installed"
+cmp -s "$source_config" "$KEYD_CONFIG_DIR/.dotfiles-default" || fail "baseline not installed"
+rm "$tmp/active"
+keyd_present && fail "doctor missed the stopped service"
+touch "$tmp/active"
+install_keyd
+
+# Managed changes propagate; invalid source and local changes do not.
+printf '\n# updated mapping\n' >> "$source_config"
+keyd_present && fail "doctor missed an out-of-date config"
+install_keyd
+cmp -s "$source_config" "$KEYD_CONFIG_DIR/default.conf" || fail "managed update not applied"
+printf '\nINVALID\n' >> "$source_config"
+if install_keyd; then fail "invalid source was accepted"; fi
+! grep -q INVALID "$KEYD_CONFIG_DIR/default.conf" || fail "invalid source was installed"
+cp "$KEYD_CONFIG_DIR/.dotfiles-default" "$source_config"
+printf '# locally edited\n' >> "$KEYD_CONFIG_DIR/default.conf"
+calls_before="$(wc -l < "$tmp/calls")"
+if install_keyd; then fail "local edits were overwritten"; fi
+grep -q 'locally edited' "$KEYD_CONFIG_DIR/default.conf" || fail "local edits lost"
+[[ "$(wc -l < "$tmp/calls")" == "$calls_before" ]] || fail "service touched despite local edits"
+
+rm "$KEYD_CONFIG_DIR/default.conf"
+ln -s "$source_config" "$KEYD_CONFIG_DIR/default.conf"
+keyd_present && fail "doctor accepted a symlinked system config"
+if install_keyd; then fail "keyd accepted a symlinked system config"; fi
+[[ -L "$KEYD_CONFIG_DIR/default.conf" ]] || fail "system config symlink was replaced"
+
+echo 'PASS: OpenCode and keyd component checks'

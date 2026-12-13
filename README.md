@@ -63,10 +63,11 @@ bash install.sh
 
 ### Selecting components
 
-The installer installs everything by default **except** Claude Code, which is opt-in. Use `--with` / `--without` to override:
+The installer installs everything by default **except** Claude Code, Codex, Copilot, OpenCode, and keyd, which are opt-in. Use `--with` / `--without` to override:
 
 ```bash
 bash install.sh --with claude              # also install the Claude CLI + config
+bash install.sh --with opencode,keyd        # install OpenCode and enable key remapping
 bash install.sh --without podman           # skip Podman and friends
 bash install.sh --with claude --without chrome,vscode
 bash install.sh --help                     # list all components and their defaults
@@ -74,7 +75,33 @@ bash install.sh --help                     # list all components and their defau
 
 Flags work with the one-liner too: `bash <(curl -fsSL https://dot.ai-assisted.dev) --with claude`. Names may be comma-separated or the flag repeated.
 
-Toggleable components: `cursor`, `android`, `omz`, `nvm`, `uv`, `rust`, `sops`, `zed`, `claude` (opt-in), `codex` (opt-in), `copilot` (opt-in), `lefthook`, `gh`, `terraform`, `aws-cli`, `vscode`, `podman`, `alacritty`, `ghostty`, `chrome`, `cedilla`, `shell`, `fonts` (JetBrainsMono Nerd Font), `git-config` (git identity from `dotfiles.toml`), `dot-filter` (secret-redaction git filter). To add a new one, register it in `COMPONENT_DEFAULT` in `install.sh`, guard its install step with `run_component <name> <fn>`, and add a presence probe to `component_present`.
+Toggleable components: `cursor`, `android`, `omz`, `nvm`, `uv`, `rust`, `sops`, `zed`, `claude` (opt-in), `codex` (opt-in), `copilot` (opt-in), `opencode` (opt-in), `keyd` (opt-in), `lefthook`, `gh`, `terraform`, `aws-cli`, `vscode`, `podman`, `alacritty`, `ghostty`, `chrome`, `cedilla`, `shell`, `fonts` (JetBrainsMono Nerd Font), `git-config` (git identity from `dotfiles.toml`), `dot-filter` (secret-redaction git filter). To add a new one, register it in `COMPONENT_DEFAULT` in `install.sh`, guard its install step with `run_component <name> <fn>`, and add a presence probe to `component_present`.
+
+### OpenCode
+
+`--with opencode` installs the OpenCode CLI via its official installer, without
+changing shell startup files. It installs to `~/.opencode/bin`, which the Zsh
+config adds to `PATH`. Linux x86_64 and ARM64 are supported; OpenCode also
+requires SSE4.2 and POPCNT on x86_64. Run `opencode` to connect a provider.
+
+### Keyboard remapping with keyd
+
+`--with keyd` installs keyd from its pinned upstream release if necessary,
+validates the config, and enables and reloads the systemd service. This requires
+sudo, a running systemd, and keyd 2.6 or newer. The config maps **Insert to
+Backspace** and **Caps Lock to Shift** on all matched keyboards. keyd
+can also match some devices that emit keyboard events; edit the IDs if needed.
+
+The stowed `~/.config/keyd/default.conf` is the source, not a file the daemon
+reads. The installer copies it to `/etc/keyd/default.conf` and keeps a root-owned
+baseline at `/etc/keyd/.dotfiles-default` so later runs can update unmodified
+managed copies. A different existing config or a symlink is left untouched;
+preserve or merge it manually before running the installer again. After editing
+the source, rerun with `--with keyd` to validate and apply it. Use
+`bash install.sh doctor --with keyd` to check the file and service. To disable
+remapping, run `sudo systemctl disable --now keyd`. For a broken keymap, keyd's
+emergency sequence is **Backspace + Escape + Enter**. Uninstalling dotfiles
+does not stop keyd or remove its system config.
 
 ### Dry run, health check, uninstall
 
@@ -121,7 +148,7 @@ The headless container install matrix skips this large GUI component.
 
 ### Versions
 
-Tool versions (sops, lefthook, gh, terraform, nvm, nerd-fonts) are pinned at the top of `install.sh` for reproducible installs; [Renovate](https://docs.renovatebot.com) bumps them via PRs validated by the install-test CI matrix (see `.github/renovate.json5` — requires the Renovate GitHub app to be enabled on the repo).
+Tool versions (sops, lefthook, gh, terraform, nvm, nerd-fonts, shfmt, keyd) are pinned at the top of `install.sh` for reproducible installs; [Renovate](https://docs.renovatebot.com) bumps them via PRs validated by CI (see `.github/renovate.json5` — requires the Renovate GitHub app to be enabled on the repo).
 
 ## Structure
 
