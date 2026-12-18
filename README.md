@@ -89,7 +89,7 @@ requires SSE4.2 and POPCNT on x86_64. Run `opencode` to connect a provider.
 `--with keyd` installs keyd from its pinned upstream release if necessary,
 validates the config, and enables and reloads the systemd service. This requires
 sudo, a running systemd, and keyd 2.6 or newer. The config maps **Insert to
-Backspace** and **Caps Lock to Shift** on all matched keyboards. keyd
+Backspace**, **Caps Lock to Shift**, and **Print Screen to the desktop screenshot shortcut** on all matched keyboards. keyd
 can also match some devices that emit keyboard events; edit the IDs if needed.
 
 The stowed `~/.config/keyd/default.conf` is the source, not a file the daemon
