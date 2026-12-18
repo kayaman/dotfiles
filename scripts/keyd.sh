@@ -31,6 +31,56 @@ keyd_configure_gnome_screenshot() {
   keyd_gnome_screenshot_present
 }
 
+# GNOME receives the keyboard's emoji key as Ctrl+Alt+Shift+Super+Space.
+KEYD_EMOJI_PATH=/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/dotfiles-emoji/
+KEYD_EMOJI_SCHEMA=org.gnome.settings-daemon.plugins.media-keys.custom-keybinding
+KEYD_EMOJI_BINDING='<Control><Alt><Shift><Super>space'
+
+keyd_gnome_emoji_present() {
+  keyd_gnome_session || return 0
+  local bindings binding command picker
+  picker="$(command -v emoji-picker)" || return 1
+  bindings="$(gsettings get org.gnome.settings-daemon.plugins.media-keys custom-keybindings)" || return 1
+  binding="$(gsettings get "$KEYD_EMOJI_SCHEMA:$KEYD_EMOJI_PATH" binding)" || return 1
+  command="$(gsettings get "$KEYD_EMOJI_SCHEMA:$KEYD_EMOJI_PATH" command)" || return 1
+  [[ "$bindings" == *"$KEYD_EMOJI_PATH"* && "$binding" == "'$KEYD_EMOJI_BINDING'" && "$command" == "'$picker'" ]]
+}
+
+keyd_configure_gnome_emoji() {
+  keyd_gnome_session || return 0
+  keyd_gnome_emoji_present && return 0
+  local bindings updated picker
+  picker="$(command -v emoji-picker)" || {
+    err "The Emoji Picker app is required for the GNOME shortcut"
+    return 1
+  }
+  bindings="$(gsettings get org.gnome.settings-daemon.plugins.media-keys custom-keybindings)" || return 1
+  case "$bindings" in
+    "[]" | "@as []") updated="['$KEYD_EMOJI_PATH']" ;;
+    *']') updated="${bindings%]}, '$KEYD_EMOJI_PATH']" ;;
+    *)
+      err "Unexpected GNOME custom shortcut list: $bindings"; return 1
+      ;;
+  esac
+  gsettings set "$KEYD_EMOJI_SCHEMA:$KEYD_EMOJI_PATH" name 'Emoji picker' || return 1
+  gsettings set "$KEYD_EMOJI_SCHEMA:$KEYD_EMOJI_PATH" command "$picker" || return 1
+  gsettings set "$KEYD_EMOJI_SCHEMA:$KEYD_EMOJI_PATH" binding "$KEYD_EMOJI_BINDING" || return 1
+  if [[ "$bindings" != *"$KEYD_EMOJI_PATH"* ]]; then
+    gsettings set org.gnome.settings-daemon.plugins.media-keys custom-keybindings "$updated" || return 1
+  fi
+  keyd_gnome_emoji_present
+}
+
+keyd_gnome_focus_present() {
+  keyd_gnome_session || return 0
+  python3 "$DOTFILES/scripts/gnome-app-focus.py" --check
+}
+
+keyd_configure_gnome_focus() {
+  keyd_gnome_session || return 0
+  python3 "$DOTFILES/scripts/gnome-app-focus.py"
+}
+
 keyd_present() {
   command -v keyd &> /dev/null \
     && [[ ! -L "$KEYD_CONFIG_DIR/default.conf" && ! -L "$KEYD_CONFIG_DIR/.dotfiles-default" ]] \
@@ -39,7 +89,9 @@ keyd_present() {
     && command -v systemctl &> /dev/null \
     && systemctl is-enabled --quiet keyd \
     && systemctl is-active --quiet keyd \
-    && keyd_gnome_screenshot_present
+    && keyd_gnome_screenshot_present \
+    && keyd_gnome_emoji_present \
+    && keyd_gnome_focus_present
 }
 
 keyd_systemd_available() {
@@ -107,6 +159,8 @@ install_keyd() {
   sudo systemctl enable --now keyd || return 1
   sudo keyd reload || return 1
   keyd_configure_gnome_screenshot || return 1
+  keyd_configure_gnome_emoji || return 1
+  keyd_configure_gnome_focus || return 1
   keyd_present || {
     err "keyd is not enabled and active with the expected config"
     return 1

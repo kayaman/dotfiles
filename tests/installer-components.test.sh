@@ -128,4 +128,35 @@ printf '%s\n' '@as []' > "$tmp/bindings"
 keyd_configure_gnome_screenshot
 keyd_gnome_screenshot_present || fail "empty GNOME bindings were not handled"
 
+# The emoji shortcut preserves other custom bindings and is idempotent.
+mkdir -p "$tmp/emoji"
+printf "%s\n" "['/existing/']" > "$tmp/emoji/custom-keybindings"
+emoji-picker() { :; }
+gsettings() {
+  local action="$1" key="$3"
+  case "$action" in
+    get)
+      if [[ -f "$tmp/emoji/$key" ]]; then
+        cat "$tmp/emoji/$key"
+      else
+        printf "''\n"
+      fi
+      ;;
+    set)
+      case "$key" in
+        custom-keybindings) printf '%s\n' "$4" > "$tmp/emoji/$key" ;;
+        *) printf "'%s'\n" "$4" > "$tmp/emoji/$key" ;;
+      esac
+      ;;
+    *) return 1 ;;
+  esac
+}
+keyd_gnome_emoji_present && fail "missing emoji shortcut was reported present"
+keyd_configure_gnome_emoji
+keyd_gnome_emoji_present || fail "emoji shortcut was not configured"
+grep -q "'/existing/'" "$tmp/emoji/custom-keybindings" || fail "existing custom shortcut was lost"
+cp "$tmp/emoji/custom-keybindings" "$tmp/emoji/before"
+keyd_configure_gnome_emoji
+cmp -s "$tmp/emoji/custom-keybindings" "$tmp/emoji/before" || fail "emoji shortcut duplicated"
+
 echo 'PASS: OpenCode and keyd component checks'

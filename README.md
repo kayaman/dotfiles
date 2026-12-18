@@ -95,6 +95,15 @@ shortcuts, preserving existing bindings. This handles keyboards whose screenshot
 key emits that shortcut. keyd can also match some devices that emit keyboard
 events; edit the IDs if needed.
 
+In GNOME, the installer also registers **Ctrl+Alt+Shift+Super+Space** to open
+the **Emoji Picker** app through `emoji-picker`. This handles keyboards whose
+emoji key sends that chord. The Emoji Picker app must be installed.
+
+Tap **Right Alt** to focus Ghostty and **Right Ctrl** to focus Chrome. Holding
+either key retains its modifier function. The GNOME installer uses the app
+switcher shortcuts and places both apps among the first nine Favorites, moving
+them when necessary. Both desktop applications must be installed.
+
 The stowed `~/.config/keyd/default.conf` is the source, not a file the daemon
 reads. The installer copies it to `/etc/keyd/default.conf` and keeps a root-owned
 baseline at `/etc/keyd/.dotfiles-default` so later runs can update unmodified
