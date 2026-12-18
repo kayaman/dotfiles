@@ -5,6 +5,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 export HOME="$tmp/home" PATH="/usr/bin:/bin"
+unset XDG_CURRENT_DESKTOP
 mkdir -p "$HOME"
 
 # shellcheck source=install.sh
@@ -105,5 +106,26 @@ ln -s "$source_config" "$KEYD_CONFIG_DIR/default.conf"
 keyd_present && fail "doctor accepted a symlinked system config"
 if install_keyd; then fail "keyd accepted a symlinked system config"; fi
 [[ -L "$KEYD_CONFIG_DIR/default.conf" ]] || fail "system config symlink was replaced"
+
+# GNOME bindings are preserved and repeated installs are idempotent.
+export XDG_CURRENT_DESKTOP=GNOME
+printf "%s\n" "['Print', '<Shift>F12']" > "$tmp/bindings"
+gsettings() {
+  case "$1" in
+    get) cat "$tmp/bindings" ;;
+    set) printf '%s\n' "$4" > "$tmp/bindings" ;;
+    *) return 1 ;;
+  esac
+}
+keyd_gnome_screenshot_present && fail "missing shortcut was reported present"
+keyd_configure_gnome_screenshot
+keyd_gnome_screenshot_present || fail "GNOME shortcut was not configured"
+grep -q "'<Shift>F12'" "$tmp/bindings" || fail "existing shortcut was lost"
+cp "$tmp/bindings" "$tmp/bindings-before"
+keyd_configure_gnome_screenshot
+cmp -s "$tmp/bindings" "$tmp/bindings-before" || fail "GNOME shortcut duplicated"
+printf '%s\n' '@as []' > "$tmp/bindings"
+keyd_configure_gnome_screenshot
+keyd_gnome_screenshot_present || fail "empty GNOME bindings were not handled"
 
 echo 'PASS: OpenCode and keyd component checks'

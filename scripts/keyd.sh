@@ -3,6 +3,34 @@
 # stowed source; copy it to a root-owned system file, never a user-owned link.
 KEYD_CONFIG_DIR=/etc/keyd
 
+keyd_gnome_session() {
+  [[ "${XDG_CURRENT_DESKTOP:-}" == *GNOME* ]] && command -v gsettings &> /dev/null
+}
+
+# Preserve the user's other screenshot shortcuts.
+keyd_gnome_screenshot_present() {
+  keyd_gnome_session || return 0
+  local bindings
+  bindings="$(gsettings get org.gnome.shell.keybindings show-screenshot-ui)" || return 1
+  [[ "$bindings" == *'<Super><Shift>s'* ]]
+}
+
+keyd_configure_gnome_screenshot() {
+  keyd_gnome_session || return 0
+  keyd_gnome_screenshot_present && return 0
+  local bindings updated
+  bindings="$(gsettings get org.gnome.shell.keybindings show-screenshot-ui)" || return 1
+  case "$bindings" in
+    "[]" | "@as []") updated="['<Super><Shift>s']" ;;
+    *']') updated="${bindings%]} , '<Super><Shift>s']" ;;
+    *)
+      err "Unexpected GNOME screenshot binding: $bindings"; return 1
+      ;;
+  esac
+  gsettings set org.gnome.shell.keybindings show-screenshot-ui "$updated" || return 1
+  keyd_gnome_screenshot_present
+}
+
 keyd_present() {
   command -v keyd &> /dev/null \
     && [[ ! -L "$KEYD_CONFIG_DIR/default.conf" && ! -L "$KEYD_CONFIG_DIR/.dotfiles-default" ]] \
@@ -10,7 +38,8 @@ keyd_present() {
     && cmp -s "$DOTFILES/stow/keyd/.config/keyd/default.conf" "$KEYD_CONFIG_DIR/.dotfiles-default" \
     && command -v systemctl &> /dev/null \
     && systemctl is-enabled --quiet keyd \
-    && systemctl is-active --quiet keyd
+    && systemctl is-active --quiet keyd \
+    && keyd_gnome_screenshot_present
 }
 
 keyd_systemd_available() {
@@ -77,6 +106,7 @@ install_keyd() {
   sudo systemctl daemon-reload || return 1
   sudo systemctl enable --now keyd || return 1
   sudo keyd reload || return 1
+  keyd_configure_gnome_screenshot || return 1
   keyd_present || {
     err "keyd is not enabled and active with the expected config"
     return 1
