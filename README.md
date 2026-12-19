@@ -63,11 +63,12 @@ bash install.sh
 
 ### Selecting components
 
-The installer installs everything by default **except** Claude Code, Codex, Copilot, OpenCode, and keyd, which are opt-in. Use `--with` / `--without` to override:
+The installer installs everything by default **except** Claude Code, Codex, Copilot, and OpenCode, which are opt-in. Use `--with` / `--without` to override:
 
 ```bash
 bash install.sh --with claude              # also install the Claude CLI + config
-bash install.sh --with opencode,keyd        # install OpenCode and enable key remapping
+bash install.sh --with opencode            # install OpenCode
+bash install.sh --without keyd              # skip key remapping
 bash install.sh --without podman           # skip Podman and friends
 bash install.sh --with claude --without chrome,vscode
 bash install.sh --help                     # list all components and their defaults
@@ -75,7 +76,7 @@ bash install.sh --help                     # list all components and their defau
 
 Flags work with the one-liner too: `bash <(curl -fsSL https://dot.ai-assisted.dev) --with claude`. Names may be comma-separated or the flag repeated.
 
-Toggleable components: `cursor`, `android`, `omz`, `nvm`, `uv`, `rust`, `sops`, `zed`, `claude` (opt-in), `codex` (opt-in), `copilot` (opt-in), `opencode` (opt-in), `keyd` (opt-in), `lefthook`, `gh`, `terraform`, `aws-cli`, `vscode`, `podman`, `alacritty`, `ghostty`, `chrome`, `cedilla`, `shell`, `fonts` (JetBrainsMono Nerd Font), `git-config` (git identity from `dotfiles.toml`), `dot-filter` (secret-redaction git filter). To add a new one, register it in `COMPONENT_DEFAULT` in `install.sh`, guard its install step with `run_component <name> <fn>`, and add a presence probe to `component_present`.
+Toggleable components: `cursor`, `android`, `omz`, `nvm`, `uv`, `rust`, `sops`, `zed`, `claude` (opt-in), `codex` (opt-in), `copilot` (opt-in), `opencode` (opt-in), `keyd`, `lefthook`, `gh`, `terraform`, `aws-cli`, `vscode`, `podman`, `alacritty`, `ghostty`, `chrome`, `cedilla`, `shell`, `fonts` (JetBrainsMono Nerd Font), `git-config` (git identity from `dotfiles.toml`), `dot-filter` (secret-redaction git filter). To add a new one, register it in `COMPONENT_DEFAULT` in `install.sh`, guard its install step with `run_component <name> <fn>`, and add a presence probe to `component_present`.
 
 ### OpenCode
 
@@ -86,7 +87,7 @@ requires SSE4.2 and POPCNT on x86_64. Run `opencode` to connect a provider.
 
 ### Keyboard remapping with keyd
 
-`--with keyd` installs keyd from its pinned upstream release if necessary,
+keyd installs by default from its pinned upstream release if necessary,
 validates the config, and enables and reloads the systemd service. This requires
 sudo, a running systemd, and keyd 2.6 or newer. The config maps **Insert to
 Backspace** and **Caps Lock to Shift** on all matched keyboards. In a GNOME
@@ -104,13 +105,17 @@ either key retains its modifier function. The GNOME installer uses the app
 switcher shortcuts and places both apps among the first nine Favorites, moving
 them when necessary. Both desktop applications must be installed.
 
+The **Calculator** key opens the **Laizy PWA** in GNOME. keyd turns it into
+Ctrl+Alt+Shift+Super+F15, which the installer registers as a GNOME custom
+shortcut. The PWA must be installed as the `chrome-dlikfckfjbbkflfoaclfflgdhmpcjmdl-Default` desktop app.
+
 The stowed `~/.config/keyd/default.conf` is the source, not a file the daemon
 reads. The installer copies it to `/etc/keyd/default.conf` and keeps a root-owned
 baseline at `/etc/keyd/.dotfiles-default` so later runs can update unmodified
 managed copies. A different existing config or a symlink is left untouched;
 preserve or merge it manually before running the installer again. After editing
-the source, rerun with `--with keyd` to validate and apply it. Use
-`bash install.sh doctor --with keyd` to check the file and service. To disable
+the source, rerun `bash install.sh` to validate and apply it. Use
+`bash install.sh doctor` to check the file and service. To disable
 remapping, run `sudo systemctl disable --now keyd`. For a broken keymap, keyd's
 emergency sequence is **Backspace + Escape + Enter**. Uninstalling dotfiles
 does not stop keyd or remove its system config.

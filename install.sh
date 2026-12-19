@@ -12,8 +12,8 @@
 #    --uninstall      remove all stow symlinks and print (not execute) the
 #                     package-manager commands to undo each install step
 #    --help           list all components and their default state
-#  Claude, Codex, Copilot, OpenCode, and keyd are opt-in; everything else
-#  installs by default.
+#  Claude, Codex, Copilot, and OpenCode are opt-in; everything else installs
+#  by default.
 # =============================================================================
 
 set -euo pipefail
@@ -68,7 +68,7 @@ section() { echo -e "\n${BOLD}${CYAN}━━━  $*  ━━━${NC}"; }
 # here, then guard its install block with `want <name>`.
 declare -A COMPONENT_DEFAULT=(
   [omz]=on [nvm]=on [uv]=on [rust]=on [sops]=on [zed]=on
-  [claude]=off [codex]=off [copilot]=off [opencode]=off [keyd]=off
+  [claude]=off [codex]=off [copilot]=off [opencode]=off [keyd]=on
   [lefthook]=on [gh]=on [terraform]=on ["aws-cli"]=on
   [cursor]=on [vscode]=on [podman]=on [alacritty]=on [ghostty]=on [chrome]=on [cedilla]=on [shell]=on
   [android]=on [fonts]=on ["git-config"]=on ["dot-filter"]=on

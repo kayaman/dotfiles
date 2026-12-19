@@ -36,6 +36,43 @@ KEYD_EMOJI_PATH=/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings
 KEYD_EMOJI_SCHEMA=org.gnome.settings-daemon.plugins.media-keys.custom-keybinding
 KEYD_EMOJI_BINDING='<Control><Alt><Shift><Super>space'
 
+KEYD_LAIZY_PATH=/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/dotfiles-laizy/
+KEYD_LAIZY_SCHEMA=org.gnome.settings-daemon.plugins.media-keys.custom-keybinding
+KEYD_LAIZY_BINDING='<Control><Alt><Shift><Super>F15'
+KEYD_LAIZY_LAUNCHER='gtk-launch chrome-dlikfckfjbbkflfoaclfflgdhmpcjmdl-Default'
+
+keyd_gnome_laizy_present() {
+  keyd_gnome_session || return 0
+  local bindings binding command
+  bindings="$(gsettings get org.gnome.settings-daemon.plugins.media-keys custom-keybindings)" || return 1
+  binding="$(gsettings get "$KEYD_LAIZY_SCHEMA:$KEYD_LAIZY_PATH" binding)" || return 1
+  command="$(gsettings get "$KEYD_LAIZY_SCHEMA:$KEYD_LAIZY_PATH" command)" || return 1
+  [[ "$bindings" == *"$KEYD_LAIZY_PATH"* && "$binding" == "'$KEYD_LAIZY_BINDING'" && "$command" == "'$KEYD_LAIZY_LAUNCHER'" ]]
+}
+
+keyd_configure_gnome_laizy() {
+  keyd_gnome_session || return 0
+  keyd_gnome_laizy_present && return 0
+  local bindings updated
+  command -v gtk-launch &> /dev/null || {
+    err "gtk-launch is required for the Laizy PWA shortcut"
+    return 1
+  }
+  bindings="$(gsettings get org.gnome.settings-daemon.plugins.media-keys custom-keybindings)" || return 1
+  case "$bindings" in
+    "[]" | "@as []") updated="['$KEYD_LAIZY_PATH']" ;;
+    *']') updated="${bindings%]}, '$KEYD_LAIZY_PATH']" ;;
+    *) err "Unexpected GNOME custom shortcut list: $bindings"; return 1 ;;
+  esac
+  gsettings set "$KEYD_LAIZY_SCHEMA:$KEYD_LAIZY_PATH" name 'Laizy PWA' || return 1
+  gsettings set "$KEYD_LAIZY_SCHEMA:$KEYD_LAIZY_PATH" command "$KEYD_LAIZY_LAUNCHER" || return 1
+  gsettings set "$KEYD_LAIZY_SCHEMA:$KEYD_LAIZY_PATH" binding "$KEYD_LAIZY_BINDING" || return 1
+  if [[ "$bindings" != *"$KEYD_LAIZY_PATH"* ]]; then
+    gsettings set org.gnome.settings-daemon.plugins.media-keys custom-keybindings "$updated" || return 1
+  fi
+  keyd_gnome_laizy_present
+}
+
 keyd_gnome_emoji_present() {
   keyd_gnome_session || return 0
   local bindings binding command picker
@@ -91,6 +128,7 @@ keyd_present() {
     && systemctl is-active --quiet keyd \
     && keyd_gnome_screenshot_present \
     && keyd_gnome_emoji_present \
+    && keyd_gnome_laizy_present \
     && keyd_gnome_focus_present
 }
 
@@ -160,6 +198,7 @@ install_keyd() {
   sudo keyd reload || return 1
   keyd_configure_gnome_screenshot || return 1
   keyd_configure_gnome_emoji || return 1
+  keyd_configure_gnome_laizy || return 1
   keyd_configure_gnome_focus || return 1
   keyd_present || {
     err "keyd is not enabled and active with the expected config"

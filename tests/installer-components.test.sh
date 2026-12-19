@@ -19,7 +19,7 @@ ARCH=amd64
 DISTRO=ubuntu
 parse_args
 want opencode && fail "OpenCode should be opt-in"
-want keyd && fail "keyd should be opt-in"
+want keyd || fail "keyd should be enabled by default"
 parse_args --with opencode,keyd
 want opencode || fail "--with opencode did not enable it"
 want keyd || fail "--with keyd did not enable it"
