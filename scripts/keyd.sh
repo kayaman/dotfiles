@@ -62,7 +62,9 @@ keyd_configure_gnome_laizy() {
   case "$bindings" in
     "[]" | "@as []") updated="['$KEYD_LAIZY_PATH']" ;;
     *']') updated="${bindings%]}, '$KEYD_LAIZY_PATH']" ;;
-    *) err "Unexpected GNOME custom shortcut list: $bindings"; return 1 ;;
+    *)
+      err "Unexpected GNOME custom shortcut list: $bindings"; return 1
+      ;;
   esac
   gsettings set "$KEYD_LAIZY_SCHEMA:$KEYD_LAIZY_PATH" name 'Laizy PWA' || return 1
   gsettings set "$KEYD_LAIZY_SCHEMA:$KEYD_LAIZY_PATH" command "$KEYD_LAIZY_LAUNCHER" || return 1
