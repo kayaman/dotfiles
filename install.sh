@@ -68,7 +68,7 @@ section() { echo -e "\n${BOLD}${CYAN}━━━  $*  ━━━${NC}"; }
 # here, then guard its install block with `want <name>`.
 declare -A COMPONENT_DEFAULT=(
   [omz]=on [nvm]=on [uv]=on [rust]=on [sops]=on [zed]=on
-  [claude]=off [codex]=off [copilot]=off [opencode]=off [keyd]=on
+  [claude]=off [codex]=off [copilot]=off [opencode]=off [keyd]=on [solaar]=on
   [lefthook]=on [gh]=on [terraform]=on ["aws-cli"]=on
   [cursor]=on [vscode]=on [podman]=on [alacritty]=on [ghostty]=on [chrome]=on [cedilla]=on [shell]=on
   [android]=on [fonts]=on ["git-config"]=on ["dot-filter"]=on ["tmux-persist"]=on
@@ -96,6 +96,7 @@ component_present() {
     copilot) command -v copilot &> /dev/null ;;
     opencode) command -v opencode &> /dev/null || [[ -x "$HOME/.opencode/bin/opencode" ]] ;;
     keyd) keyd_present ;;
+    solaar) solaar_present ;;
     lefthook) command -v lefthook &> /dev/null || [[ -x "$HOME/.local/bin/lefthook" ]] ;;
     gh) command -v gh &> /dev/null ;;
     terraform) command -v terraform &> /dev/null ;;
@@ -1259,6 +1260,7 @@ uninstall_dotfiles() {
   echo "  rm -f ~/.local/bin/android-studio ~/.local/share/applications/android-studio.desktop"
   echo "  # Remove your Android SDK separately if no projects need it (default: ~/Android/Sdk)."
   echo "  # keyd remains enabled if installed; to stop it: sudo systemctl disable --now keyd"
+  echo "  # Solaar keeps diverting Screen Lock; to undo: solaar config 'MX Keys S' divert-keys 'Screen Lock' Regular"
   echo ""
   ok "Uninstall complete."
 }
@@ -1314,6 +1316,7 @@ main() {
   run_component dot-filter setup_secret_filter
   run_component cedilla fix_cedilla
   run_component keyd install_keyd
+  run_component solaar install_solaar
   run_component shell set_default_shell
 
   echo ""
@@ -1339,6 +1342,8 @@ source "$DOTFILES/scripts/tmux-persist.sh"
 source "$DOTFILES/scripts/android.sh"
 # shellcheck source=scripts/keyd.sh
 source "$DOTFILES/scripts/keyd.sh"
+# shellcheck source=scripts/solaar.sh
+source "$DOTFILES/scripts/solaar.sh"
 
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
   main "$@"

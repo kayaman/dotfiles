@@ -11,6 +11,10 @@ dotfiles.sops.toml
 .env
 .env.sh
 .claude
+# Solaar writes its device settings (serials included) beside the stowed
+# rules.yaml when stow folds ~/.config/solaar into the repo
+stow/solaar/.config/solaar/*
+!stow/solaar/.config/solaar/rules.yaml
 
 # Terraform
 terraform/.terraform/

@@ -1,0 +1,7 @@
+%YAML 1.3
+# MX Keys S Screen Lock key -> Ctrl+E (Claude extension: toggle side panel).
+# install.sh diverts the key to Solaar, so Super+L still locks the screen.
+---
+- Key: [Screen Lock, pressed]
+- KeyPress: [Control_L, e]
+...

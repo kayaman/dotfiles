@@ -76,7 +76,7 @@ bash install.sh --help                     # list all components and their defau
 
 Flags work with the one-liner too: `bash <(curl -fsSL https://dot.ai-assisted.dev) --with claude`. Names may be comma-separated or the flag repeated.
 
-Toggleable components: `cursor`, `android`, `omz`, `nvm`, `uv`, `rust`, `sops`, `zed`, `claude` (opt-in), `codex` (opt-in), `copilot` (opt-in), `opencode` (opt-in), `keyd`, `lefthook`, `gh`, `terraform`, `aws-cli`, `vscode`, `podman`, `alacritty`, `ghostty`, `chrome`, `cedilla`, `shell`, `fonts` (JetBrainsMono Nerd Font), `git-config` (git identity from `dotfiles.toml`), `dot-filter` (secret-redaction git filter). To add a new one, register it in `COMPONENT_DEFAULT` in `install.sh`, guard its install step with `run_component <name> <fn>`, and add a presence probe to `component_present`.
+Toggleable components: `cursor`, `android`, `omz`, `nvm`, `uv`, `rust`, `sops`, `zed`, `claude` (opt-in), `codex` (opt-in), `copilot` (opt-in), `opencode` (opt-in), `keyd`, `solaar`, `lefthook`, `gh`, `terraform`, `aws-cli`, `vscode`, `podman`, `alacritty`, `ghostty`, `chrome`, `cedilla`, `shell`, `fonts` (JetBrainsMono Nerd Font), `git-config` (git identity from `dotfiles.toml`), `dot-filter` (secret-redaction git filter). To add a new one, register it in `COMPONENT_DEFAULT` in `install.sh`, guard its install step with `run_component <name> <fn>`, and add a presence probe to `component_present`.
 
 ### OpenCode
 
@@ -119,6 +119,21 @@ the source, rerun `bash install.sh` to validate and apply it. Use
 remapping, run `sudo systemctl disable --now keyd`. For a broken keymap, keyd's
 emergency sequence is **Backspace + Escape + Enter**. Uninstalling dotfiles
 does not stop keyd or remove its system config.
+
+### Claude key with Solaar
+
+The **Screen Lock** key on the Logitech MX Keys S toggles the Claude
+extension's side panel in Chrome (its **Ctrl+E** shortcut). The key sends
+Super+L, which keyd cannot tell apart from a typed Super+L, so Solaar handles it
+instead: the installer installs Solaar if needed, diverts the key over HID++,
+and the stowed `~/.config/solaar/rules.yaml` presses Ctrl+E. **Super+L still
+locks the screen.** Ctrl+E goes to the focused window, so use the key in Chrome.
+
+The keyboard must be connected to this computer when the installer runs;
+otherwise it warns and you can rerun it later. Solaar reads its rules only at
+startup, so the installer restarts it when the rules changed. If Solaar is not
+running, the key locks the screen as usual. To undo the diversion, run
+`solaar config 'MX Keys S' divert-keys 'Screen Lock' Regular`.
 
 ### Dry run, health check, uninstall
 
@@ -200,6 +215,7 @@ dotfiles/
 │   ├── tree/                     # .treeglobal (global ignore patterns for tree)
 │   ├── kitty/                    # .config/kitty/kitty.conf
 │   ├── keyd/                     # .config/keyd/default.conf
+│   ├── solaar/                   # .config/solaar/rules.yaml (Screen Lock key -> Claude panel)
 │   ├── ghostty/                  # .config/ghostty/config
 │   ├── xcompose/                 # .XCompose (cedilla fix on US keyboard)
 │   ├── cedilla/                  # .config/environment.d/cedilla.conf (GTK/Qt cedilla input module)

@@ -173,4 +173,54 @@ grep -qw nodejs "$tmp/dnf-args" || fail "fresh Fedora box did not get nodejs"
 grep -qw npm "$tmp/dnf-args" || fail "fresh Fedora box did not get npm"
 unset -f rpm
 
-echo 'PASS: OpenCode, keyd and Fedora package checks'
+# Solaar diverts the MX Keys S Screen Lock key once and reloads stale rules.
+unset WAYLAND_DISPLAY DISPLAY
+mkdir -p "$HOME/.config/solaar" "$tmp/solaar"
+cp "$ROOT/stow/solaar/.config/solaar/rules.yaml" "$tmp/solaar/rules.yaml"
+ln -s "$tmp/solaar/rules.yaml" "$HOME/.config/solaar/rules.yaml"
+touch -h -d '-1 minute' "$HOME/.config/solaar/rules.yaml" "$tmp/solaar/rules.yaml"
+printf 'Regular\n' > "$tmp/solaar/state"
+solaar() {
+  printf 'solaar %s\n' "$*" >> "$tmp/solaar/calls"
+  [[ ! -e "$tmp/solaar/offline" && "$1|$2|$3" == "config|MX Keys S|divert-keys" ]] || return 1
+  # While a fresh Solaar sets the device up, the CLI cannot see its settings.
+  rm "$tmp/solaar/starting" 2> /dev/null && return 1
+  # A running Solaar saves forwarded changes asynchronously; stopping it then loses them.
+  [[ $# -eq 5 && -e "$tmp/solaar/running" ]] && printf 'set-while-running\n' >> "$tmp/solaar/calls"
+  [[ $# -eq 5 ]] && printf '%s\n' "$5" > "$tmp/solaar/state"
+  printf 'divert-keys = {Calculator:Regular, Screen Lock:%s}\n' "$(cat "$tmp/solaar/state")"
+}
+pgrep() { [[ -e "$tmp/solaar/running" ]] && echo 4242; }
+ps() { cat "$tmp/solaar/age"; }
+pkill() { rm -f "$tmp/solaar/running"; }
+setsid() {
+  touch "$tmp/solaar/running" "$tmp/solaar/starting"
+  printf '0\n' > "$tmp/solaar/age"
+  printf 'start\n' >> "$tmp/solaar/calls"
+}
+
+touch "$tmp/solaar/offline"
+install_solaar > /dev/null || fail "a disconnected keyboard failed the Solaar install"
+grep -qx Regular "$tmp/solaar/state" || fail "diverted a key on a disconnected keyboard"
+rm "$tmp/solaar/offline"
+
+touch "$tmp/solaar/running"
+printf '3600\n' > "$tmp/solaar/age"
+solaar_present && fail "an undiverted Screen Lock key was reported present"
+install_solaar > /dev/null 2>&1 || fail "install read the key state while Solaar was starting"
+rm -f "$tmp/solaar/starting"
+solaar_present || fail "Screen Lock key was not diverted"
+grep -qx set-while-running "$tmp/solaar/calls" && fail "diverted the key while Solaar was running"
+grep -qx start "$tmp/solaar/calls" || fail "Solaar was not restarted to load its rules"
+
+: > "$tmp/solaar/calls"
+install_solaar > /dev/null
+grep -q -e 'Diverted$' -e '^start$' "$tmp/solaar/calls" && fail "second run changed a configured Solaar"
+
+rm "$tmp/solaar/running"
+install_solaar > /dev/null
+grep -qx start "$tmp/solaar/calls" && fail "Solaar was started without a graphical session"
+WAYLAND_DISPLAY=wayland-0 install_solaar > /dev/null
+grep -qx start "$tmp/solaar/calls" || fail "a stopped Solaar was not started"
+
+echo 'PASS: OpenCode, keyd, Fedora package and Solaar checks'
