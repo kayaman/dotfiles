@@ -163,6 +163,25 @@ and `ANDROID_CMAKE` when running the installer or doctor. Install extra platform
 `sdkmanager` or Studio's SDK Manager. See the [official SDK manager documentation](https://developer.android.com/tools/sdkmanager).
 The headless container install matrix skips this large GUI component.
 
+### Crash-proof tmux sessions (`tmux-persist`)
+
+The `tmux-persist` component (on by default) makes tmux sessions survive a crash
+or reboot. [tmux-resurrect](https://github.com/tmux-plugins/tmux-resurrect) and
+[tmux-continuum](https://github.com/tmux-plugins/tmux-continuum), configured at
+the end of the stowed `tmux.conf`, save every session, window, pane directory
+and visible scrollback every 15 minutes, and restore the last save when the tmux
+server starts. A systemd user unit, `tmux-persist.service`, starts that server at
+boot (linger is enabled when allowed), so the sessions come back with no login or
+keypress. Panes running Claude Code are relaunched as `claude --continue`, which
+resumes that directory's latest conversation. Save by hand with `prefix + Ctrl-s`
+and restore with `prefix + Ctrl-r`.
+
+The plugins live in `~/.tmux/plugins`, outside the stowed `~/.config/tmux`. The
+unit is copied rather than linked. Without a systemd user manager (containers),
+only the plugins are installed. `install.sh doctor` also fails if a running tmux
+server has lost continuum's save hook. Never run `systemctl --user stop
+tmux-persist.service`: stopping it kills every tmux session.
+
 ### Versions
 
 Tool versions (sops, lefthook, gh, terraform, nvm, nerd-fonts, shfmt, keyd) are pinned at the top of `install.sh` for reproducible installs; [Renovate](https://docs.renovatebot.com) bumps them via PRs validated by CI (see `.github/renovate.json5` — requires the Renovate GitHub app to be enabled on the repo).
@@ -189,6 +208,7 @@ dotfiles/
 ├── snippets/                     # Additional shell scripts auto-sourced by .zshrc
 ├── claude/                       # Curated ~/.claude config (settings, hooks, skills)
 ├── scripts/                      # Setup scripts
+├── systemd/                      # User units copied into place by installer components
 └── README.md
 ```
 

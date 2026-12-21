@@ -71,7 +71,7 @@ declare -A COMPONENT_DEFAULT=(
   [claude]=off [codex]=off [copilot]=off [opencode]=off [keyd]=on
   [lefthook]=on [gh]=on [terraform]=on ["aws-cli"]=on
   [cursor]=on [vscode]=on [podman]=on [alacritty]=on [ghostty]=on [chrome]=on [cedilla]=on [shell]=on
-  [android]=on [fonts]=on ["git-config"]=on ["dot-filter"]=on
+  [android]=on [fonts]=on ["git-config"]=on ["dot-filter"]=on ["tmux-persist"]=on
 )
 declare -A COMPONENT_STATE
 # Filled by run_component: ok | failed | skipped | unsupported
@@ -111,6 +111,7 @@ component_present() {
     fonts) [[ -d "$HOME/.local/share/fonts/JetBrainsMonoNerd" ]] ;;
     git-config) [[ -n "$(git config --global --get user.email 2> /dev/null)" ]] ;;
     dot-filter) [[ -n "$(git -C "$DOTFILES" config --get filter.dot-secrets.clean 2> /dev/null)" ]] ;;
+    tmux-persist) tmux_persist_present ;;
     *) return 1 ;;
   esac
 }
@@ -1250,6 +1251,8 @@ uninstall_dotfiles() {
   echo "  rm -rf ~/.oh-my-zsh ~/.nvm ~/.config/nvm ~/.cargo ~/.rustup"
   echo "  rm -f /usr/local/bin/{sops,gh,terraform} ~/.local/bin/lefthook"
   echo "  rm -rf ~/.bun"
+  echo "  systemctl --user disable tmux-persist.service  # never --now: it kills every tmux session"
+  echo "  rm -rf ~/.tmux/plugins ~/.config/systemd/user/tmux-persist.service"
   echo "  rm -rf ~/.local/share/cursor"
   echo "  rm -f ~/.local/bin/cursor ~/.local/share/applications/cursor.desktop"
   echo "  rm -rf ~/.local/share/android-studio  # Android Studio + bundled JDK"
@@ -1303,6 +1306,7 @@ main() {
   install_dev_tools
   run_component alacritty install_alacritty
   run_component ghostty install_ghostty
+  run_component tmux-persist install_tmux_persist
   run_component chrome install_chrome
   run_component fonts install_nerd_font
   run_component git-config setup_git_identity
@@ -1327,6 +1331,9 @@ main() {
   fi
   print_summary
 }
+
+# shellcheck source=scripts/tmux-persist.sh
+source "$DOTFILES/scripts/tmux-persist.sh"
 
 # shellcheck source=scripts/android.sh
 source "$DOTFILES/scripts/android.sh"

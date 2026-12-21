@@ -1,0 +1,18 @@
+# Installed (copied, never linked) by the tmux-persist component of install.sh.
+# Never name this tmux.service: tmux-continuum disables that name on every load.
+[Unit]
+Description=tmux server with session auto-restore (tmux-resurrect/continuum)
+Documentation=https://github.com/tmux-plugins/tmux-continuum
+After=default.target
+
+[Service]
+Type=forking
+# Starting a session sources tmux.conf -> TPM -> continuum's auto-restore.
+ExecStart=/usr/bin/tmux new-session -d -s main
+# Never `systemctl --user stop` this by hand: ExecStop kills every session.
+ExecStop=/usr/bin/tmux kill-server
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
