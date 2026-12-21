@@ -335,8 +335,12 @@ install_system_packages() {
       local pkgs=(
         git curl wget unzip tar make gcc gcc-c++ gawk jq findutils
         fzf bat eza fd-find ripgrep git-delta htop tmux tree stow ShellCheck
-        python3 python3-pip pipx nodejs npm zsh xclip
+        python3 python3-pip pipx zsh xclip
       )
+      # Fedora ships Node as parallel streams (nodejs22/24/26). The unversioned
+      # `nodejs` package conflicts with whichever nodejsNN-bin owns /usr/bin/node,
+      # so only request the default stream when no Node is installed yet.
+      rpm -q --whatprovides /usr/bin/node &> /dev/null || pkgs+=(nodejs npm)
       want podman && pkgs+=(podman buildah distrobox podman-compose podman-docker)
       sudo dnf install -y --setopt=install_weak_deps=False "${pkgs[@]}"
       # Fedora 45 dropped the shfmt package; use the upstream release binary.

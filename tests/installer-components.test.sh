@@ -159,4 +159,18 @@ cp "$tmp/emoji/custom-keybindings" "$tmp/emoji/before"
 keyd_configure_gnome_emoji
 cmp -s "$tmp/emoji/custom-keybindings" "$tmp/emoji/before" || fail "emoji shortcut duplicated"
 
-echo 'PASS: OpenCode and keyd component checks'
+# Fedora: the unversioned `nodejs` package conflicts with any nodejsNN-bin that
+# already owns /usr/bin/node, so it must only be requested on a Node-less box.
+DISTRO=fedora
+install_shfmt_binary() { :; }
+sudo() { printf '%s\n' "$*" > "$tmp/dnf-args"; }
+rpm() { [[ "$*" == "-q --whatprovides /usr/bin/node" && -n "${NODE_OWNER:-}" ]]; }
+NODE_OWNER=nodejs24-bin install_system_packages > /dev/null
+grep -qw nodejs "$tmp/dnf-args" && fail "requested nodejs over an installed nodejs24-bin"
+grep -qw zsh "$tmp/dnf-args" || fail "other Fedora packages were dropped"
+NODE_OWNER='' install_system_packages > /dev/null
+grep -qw nodejs "$tmp/dnf-args" || fail "fresh Fedora box did not get nodejs"
+grep -qw npm "$tmp/dnf-args" || fail "fresh Fedora box did not get npm"
+unset -f rpm
+
+echo 'PASS: OpenCode, keyd and Fedora package checks'
