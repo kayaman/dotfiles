@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: mfinelli/setup-shfmt@v4
+      - uses: mfinelli/setup-shfmt@v5
       - name: shfmt -d
         # Exclude:
         #   - stow/git/.githooks/ — lefthook-generated, we don't own its style
