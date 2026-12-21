@@ -5,7 +5,8 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 export HOME="$tmp/home" PATH="/usr/bin:/bin"
-unset XDG_CURRENT_DESKTOP
+# CI runners set XDG_CONFIG_HOME outside the temporary HOME.
+unset XDG_CURRENT_DESKTOP XDG_CONFIG_HOME
 mkdir -p "$HOME"
 
 # shellcheck source=install.sh
