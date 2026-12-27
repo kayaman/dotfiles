@@ -84,6 +84,29 @@ if has('clipboard')
   else
     set clipboard=unnamed
   endif
+elseif has('clipboard_provider') && !empty($WAYLAND_DISPLAY)
+      \ && executable('wl-copy') && executable('wl-paste')
+  " Fedora's vim is built without +clipboard; bridge "+ and "* to wl-clipboard.
+  function! s:WlCopy(reg, type, lines) abort
+    let l:opt = a:reg ==# '*' ? ' --primary' : ''
+    " A trailing newline marks a linewise yank
+    let l:text = join(a:lines, "\n") . (a:type ==# 'V' ? "\n" : '')
+    silent call system('wl-copy --type text/plain' . l:opt . ' >/dev/null 2>&1', l:text)
+  endfunction
+  function! s:WlPaste(reg) abort
+    let l:opt = a:reg ==# '*' ? ' --primary' : ''
+    silent let l:text = system('wl-paste --no-newline --type text' . l:opt . ' 2>/dev/null')
+    if l:text =~# '\n$'
+      return ['V', split(l:text[:-2], "\n", 1)]
+    endif
+    return ['v', split(l:text, "\n", 1)]
+  endfunction
+  let v:clipproviders['wlclip'] = {
+        \ 'copy': {'+': function('s:WlCopy'), '*': function('s:WlCopy')},
+        \ 'paste': {'+': function('s:WlPaste'), '*': function('s:WlPaste')},
+        \ }
+  set clipmethod^=wlclip
+  set clipboard=unnamedplus
 endif
 
 " ── Keymaps ──────────────────────────────────────────────────────────

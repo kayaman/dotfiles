@@ -285,7 +285,7 @@ install_system_packages() {
     opensuse)
       local pkgs=(
         git curl wget unzip tar make gcc gcc-c++ gawk jq findutils
-        fzf bat eza fd ripgrep git-delta htop tmux tree stow shfmt ShellCheck
+        fzf bat eza fd ripgrep git-delta htop tmux tree stow vim shfmt ShellCheck
         python3 python3-pip python3-pipx nodejs npm zsh xclip
       )
       want podman && pkgs+=(podman buildah distrobox podman-compose podman-docker)
@@ -297,7 +297,7 @@ install_system_packages() {
     ubuntu | raspberry)
       local pkgs=(
         git curl wget unzip tar build-essential gawk jq findutils
-        fzf bat fd-find ripgrep htop tmux tree stow shellcheck shfmt
+        fzf bat fd-find ripgrep htop tmux tree stow vim shellcheck shfmt
         python3 python3-pip python3-venv pipx zsh xclip
       )
       want podman && pkgs+=(podman podman-compose podman-docker)
@@ -336,7 +336,7 @@ install_system_packages() {
     fedora)
       local pkgs=(
         git curl wget unzip tar make gcc gcc-c++ gawk jq findutils
-        fzf bat eza fd-find ripgrep git-delta htop tmux tree stow ShellCheck
+        fzf bat eza fd-find ripgrep git-delta htop tmux tree stow vim-enhanced ShellCheck
         python3 python3-pip pipx zsh xclip
       )
       # Fedora ships Node as parallel streams (nodejs22/24/26). The unversioned

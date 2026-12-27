@@ -97,6 +97,9 @@ source_if_exists() {
     return 0
 }
 
+# Fedora's /etc/profile.d defaults EDITOR to nano; ~/.env can still override this.
+command -v vim &>/dev/null && export EDITOR=vim VISUAL=vim
+
 log_step "Sourcing env/aliases/functions"
 source_if_exists "$HOME/.env"
 source_if_exists "$HOME/.env.sh"

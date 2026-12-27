@@ -56,7 +56,7 @@ alias grb='git rebase'
 alias grbi='git rebase -i'
 
 # ── System ───────────────────────────────────────────────────
-alias rc='vi ~/.zshrc'
+alias rc='vim ~/.zshrc'
 alias src='source ~/.zshrc'
 alias path='echo "$PATH" | tr : "\n" | nl'
 alias ports='ss -tulnp'

@@ -2,7 +2,7 @@
     defaultBranch = main
 
 [core]
-    editor = vi
+    editor = vim
     pager = delta
     autocrlf = input
     whitespace = fix
