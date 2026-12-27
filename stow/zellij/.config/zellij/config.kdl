@@ -1,0 +1,15 @@
+// Zellij: persist sessions so they survive a reboot.
+// Sessions are serialized to ~/.cache/zellij periodically (see below)
+// and resurrected the next time you attach to them.
+
+session_serialization true
+
+// How often (seconds) changed session state is flushed to disk.
+serialization_interval 30
+
+// Also restore what was on screen and some scrollback per pane.
+serialize_pane_viewport true
+scrollback_lines_to_serialize 10000
+
+// Zellij does not see the EDITOR set in .zshrc, so name the editor here.
+scrollback_editor "/usr/bin/vim"

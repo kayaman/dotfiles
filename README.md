@@ -220,7 +220,8 @@ dotfiles/
 │   ├── xcompose/                 # .XCompose (cedilla fix on US keyboard)
 │   ├── cedilla/                  # .config/environment.d/cedilla.conf (GTK/Qt cedilla input module)
 │   ├── tmux/                     # .config/tmux/tmux.conf (prefix: C-a)
-│   └── vim/                      # .vimrc
+│   ├── vim/                      # .vimrc
+│   └── zellij/                   # .config/zellij/config.kdl
 ├── snippets/                     # Additional shell scripts auto-sourced by .zshrc
 ├── claude/                       # Curated ~/.claude config (settings, hooks, skills)
 ├── scripts/                      # Setup scripts

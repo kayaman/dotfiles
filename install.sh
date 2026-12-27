@@ -286,7 +286,7 @@ install_system_packages() {
       local pkgs=(
         git curl wget unzip tar make gcc gcc-c++ gawk jq findutils
         fzf bat eza fd ripgrep git-delta htop tmux tree stow vim shfmt ShellCheck
-        python3 python3-pip python3-pipx nodejs npm zsh xclip
+        python3 python3-pip python3-pipx nodejs npm zsh xclip wl-clipboard
       )
       want podman && pkgs+=(podman buildah distrobox podman-compose podman-docker)
       sudo zypper refresh
@@ -298,7 +298,7 @@ install_system_packages() {
       local pkgs=(
         git curl wget unzip tar build-essential gawk jq findutils
         fzf bat fd-find ripgrep htop tmux tree stow vim shellcheck shfmt
-        python3 python3-pip python3-venv pipx zsh xclip
+        python3 python3-pip python3-venv pipx zsh xclip wl-clipboard
       )
       want podman && pkgs+=(podman podman-compose podman-docker)
       sudo apt-get update
@@ -337,7 +337,7 @@ install_system_packages() {
       local pkgs=(
         git curl wget unzip tar make gcc gcc-c++ gawk jq findutils
         fzf bat eza fd-find ripgrep git-delta htop tmux tree stow vim-enhanced ShellCheck
-        python3 python3-pip pipx zsh xclip
+        python3 python3-pip pipx zsh xclip wl-clipboard
       )
       # Fedora ships Node as parallel streams (nodejs22/24/26). The unversioned
       # `nodejs` package conflicts with whichever nodejsNN-bin owns /usr/bin/node,
