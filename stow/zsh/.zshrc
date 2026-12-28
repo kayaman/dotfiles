@@ -134,6 +134,30 @@ PROMPT='%F{8}╭─%f %F{cyan}%n%f%F{8}@%f%F{cyan}%m%f  %F{blue}%~%f $(git_promp
 %F{8}╰─%f %(?.%F{green}.%F{red})❯%f '
 RPROMPT='%F{8}%*%f'
 
+# ── Ghostty cockpit ───────────────────────────────────────────
+nexus() { python3 "$HOME/.config/ghostty/nexus.py" }
+if [[ -o interactive && "$TERM_PROGRAM" == ghostty && -t 1 ]]; then
+    _nexus_prompt_stats() {
+        local stats
+        stats=$(python3 "$HOME/.config/ghostty/nexus.py" --status 2>/dev/null)
+        RPROMPT="${stats} %F{8}%*%f"
+    }
+    _nexus_prompt_tick() {
+        # sched also fires between commands, when ZLE is inactive; precmd
+        # has already refreshed the stats there.
+        if zle; then
+            _nexus_prompt_stats
+            zle reset-prompt
+        fi
+        sched +3 _nexus_prompt_tick
+    }
+    autoload -Uz add-zsh-hook
+    add-zsh-hook precmd _nexus_prompt_stats
+    zmodload zsh/sched
+    _nexus_prompt_stats
+    sched +3 _nexus_prompt_tick
+fi
+
 # ── NVM (Lazy Load Optimization) ──────────────────────────────
 log_step "NVM setup (lazy)"
 # Prefer an existing installation if an inherited path is stale.
